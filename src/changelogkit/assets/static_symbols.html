@@ -61,9 +61,6 @@ const collapseAll = document.getElementById("collapseall");
 if (collapseAll) collapseAll.addEventListener("click", () => {
   symgroups.forEach((group) => { group.open = false; });
 });
-const tt = document.getElementById("totop");
-if (tt) { tt.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
-  addEventListener("scroll", () => { tt.hidden = window.scrollY < 400; }); }
 const measure = () => {
   const s = document.documentElement.style;
   const bar = document.querySelector(".appbar");

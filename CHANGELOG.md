@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.11.30 08:36 changelogkit 0.14.3 發佈
+
+**類型**: 修正 · **檔案**: `assets/theme.js`、`assets/dev.js`、`assets/static_*.html`
+
+### 問題 - 開發索引的「回到頂端」按鈕沒有反應
+
+### 修改 - 將按鈕綁定移到 DOMContentLoaded
+
+- `#totop` 在模板中排在 script 之後，原本 inline script 與 `dev.js` 執行時查不到元素，事件永遠沒綁上。
+- 改由 `theme.js` 在 `DOMContentLoaded` 統一綁定點擊與捲動顯示；動態與靜態頁共用。
+- 移除各頁重複且無效的 inline `#totop` 綁定，新增模板回歸測試。
+
+---
+
 ## 2026.11.27 17:10 changelogkit 0.14.2 發佈
 
 **類型**: 修正 · **檔案**: `pyproject.toml`、`Docs/usage.md`、`capabilities.py`

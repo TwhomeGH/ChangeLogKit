@@ -395,8 +395,6 @@ $("#filters").addEventListener("change", (e) => {
   if (e.target.id === "groupsel") { group = e.target.value; render(); }
 });
 
-const totop = $("#totop");
-if (totop) totop.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
 window.addEventListener("resize", measureBars);
 
 /* 事件委派：提交標題、檔名、工作區差異鈕（#results 每次 render 會重建）。 */

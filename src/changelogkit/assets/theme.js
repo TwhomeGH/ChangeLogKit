@@ -41,9 +41,23 @@
     }
   }
 
+  /* 回到頂端：按鈕常放在 script 之後，若在各頁 script 內直接查詢會拿到 null。
+     統一在 DOMContentLoaded 綁定，所有頁面共用同一套行為。 */
+  function bindTop() {
+    var top = document.getElementById("totop");
+    if (!top) return;
+    top.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    var sync = function () { top.hidden = window.scrollY < 400; };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     localizeTimes(document);
     var b = document.getElementById("theme");
     if (b) { b.onclick = window.toggleTheme; apply(document.documentElement.dataset.theme); }
+    bindTop();
   });
 })();

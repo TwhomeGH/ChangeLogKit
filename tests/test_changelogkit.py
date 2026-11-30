@@ -1389,6 +1389,20 @@ class AssetTests(unittest.TestCase):
         config.reset()
         self.assertIn("--accent", assets.read("theme.css"))
 
+    def test_top_button_binds_after_dom_ready(self):
+        # #totop 在這些模板中排在 script 之後；若在 script 內直接查詢會拿到 null。
+        theme = assets.read("theme.js")
+        self.assertIn("function bindTop", theme)
+        self.assertIn("bindTop();", theme)
+        for name in (
+            "dev.html",
+            "static_commit.html",
+            "static_dev.html",
+            "static_repos.html",
+            "static_symbols.html",
+        ):
+            self.assertNotIn('getElementById("totop")', assets.read(name), name)
+
     def test_override_wins(self):
         with tempfile.TemporaryDirectory() as d:
             override = Path(d)

@@ -27,9 +27,6 @@
   <p class="muted more">{{more}}</p>
 </main>
 <script>
-const tt = document.getElementById("totop");
-if (tt) { tt.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
-  addEventListener("scroll", () => { tt.hidden = window.scrollY < 400; }); }
 const measure = () => {
   const s = document.documentElement.style;
   const bar = document.querySelector(".appbar");
