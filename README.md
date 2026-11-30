@@ -75,6 +75,7 @@ changelogkit add "修正 XXX" --type 修復 --file a/b.swift \
     --problem "症狀" --cause "根因" --change "核心改動"
 changelogkit list --grep RTMP
 changelogkit show 3
+changelogkit info                 # 確認實際解析的 repo／config／history／features／sources
 ```
 
 網頁 GUI：`/` 為變更歷史，`/development` 為開發索引（功能／API 宣告／文件／近期改動）。

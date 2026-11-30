@@ -17,6 +17,7 @@ from . import (
     export as static_export,
     history,
     i18n,
+    info,
     server,
     workflows,
 )
@@ -66,6 +67,11 @@ def cmd_workflows(args):
 def cmd_capabilities(args):
     """印出目前版本的能力清單；``--json`` 供技能與腳本解析。"""
     print(capabilities.dumps() if args.json else capabilities.render())
+
+
+def cmd_info(args):
+    """印出目前 repo 實際解析到的設定與路徑；``--json`` 供技能與腳本解析。"""
+    print(info.dumps() if args.json else info.render())
 
 
 def cmd_add(args):
@@ -322,6 +328,9 @@ def main(argv=None):
     cap = sub.add_parser("capabilities", help=i18n.t("cli.capabilities.help"))
     cap.add_argument("--json", action="store_true", help=i18n.t("cli.capabilities.json"))
 
+    inf = sub.add_parser("info", help=i18n.t("cli.info.help"))
+    inf.add_argument("--json", action="store_true", help=i18n.t("cli.info.json"))
+
     wf = sub.add_parser("workflows", help=i18n.t("cli.workflows.help"))
     wf.add_argument("--json", action="store_true", help=i18n.t("cli.workflows.json"))
     wf.add_argument("--check", action="store_true", help=i18n.t("cli.workflows.check"))
@@ -373,6 +382,8 @@ def main(argv=None):
         cmd_locales(args)
     elif args.cmd == "capabilities":
         cmd_capabilities(args)
+    elif args.cmd == "info":
+        cmd_info(args)
     elif args.cmd == "workflows":
         code = cmd_workflows(args)
         if code:

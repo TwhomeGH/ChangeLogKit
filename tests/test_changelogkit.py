@@ -36,6 +36,7 @@ from changelogkit import (  # noqa: E402
     export,
     history,
     i18n,
+    info,
     index,
     server,
     todo,
@@ -110,11 +111,19 @@ class CapabilitiesTests(unittest.TestCase):
     def test_snapshot_lists_recent_features(self):
         data = capabilities.snapshot()
         ids = {feature["id"] for feature in data["features"]}
-        for expected in ("history.core", "api.docs", "serve.lan", "static.footer-local", "capabilities"):
+        for expected in (
+            "history.core",
+            "api.docs",
+            "serve.lan",
+            "static.footer-local",
+            "capabilities",
+            "repo.info",
+        ):
             self.assertIn(expected, ids)
         self.assertEqual(data["tool"], "changelogkit")
         self.assertEqual(data["schema"], 1)
         self.assertIn("capabilities", data["commands"])
+        self.assertIn("info", data["commands"])
 
     def test_cli_capabilities_json(self):
         output = io.StringIO()
@@ -123,6 +132,45 @@ class CapabilitiesTests(unittest.TestCase):
         data = json.loads(output.getvalue())
         self.assertEqual(data["version"], capabilities.snapshot()["version"])
         self.assertTrue(any(feature["id"] == "static.export" for feature in data["features"]))
+
+
+class InfoTests(unittest.TestCase):
+    def test_snapshot_resolves_repo_paths(self):
+        with TempRepo() as repo:
+            data = info.snapshot()
+            self.assertEqual(data["repoRoot"], str(repo.root))
+            self.assertTrue(data["config"]["found"])
+            self.assertEqual(data["history"]["path"], str(repo.root / "Docs" / "ChangeHistory.md"))
+            self.assertTrue(data["history"]["exists"])
+            self.assertFalse(data["features"]["exists"])
+            self.assertEqual([source["name"] for source in data["sources"]], ["app"])
+            self.assertTrue(data["sources"][0]["exists"])
+            self.assertIn(str(assets.ASSETS), data["assets"]["default"])
+
+    def test_no_config_uses_defaults(self):
+        with tempfile.TemporaryDirectory() as directory:
+            previous = os.getcwd()
+            os.chdir(directory)
+            config.reset()
+            try:
+                data = info.snapshot()
+            finally:
+                os.chdir(previous)
+                config.reset()
+            self.assertFalse(data["config"]["found"])
+            self.assertIsNone(data["config"]["path"])
+            self.assertEqual(data["history"]["path"], str(Path(directory) / "Docs" / "ChangeHistory.md"))
+            self.assertEqual(data["sources"][0]["name"], "app")
+
+    def test_cli_info_json(self):
+        with TempRepo():
+            output = io.StringIO()
+            with redirect_stdout(output):
+                cli.main(["info", "--json"])
+            data = json.loads(output.getvalue())
+            self.assertEqual(data["schema"], 1)
+            self.assertIn("repoRoot", data)
+            self.assertTrue(data["config"]["found"])
 
 
 class ServerTests(unittest.TestCase):

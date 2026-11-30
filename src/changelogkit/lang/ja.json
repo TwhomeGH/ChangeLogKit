@@ -30,6 +30,8 @@
   "cli.locales.help": "対応 UI 言語を一覧",
   "cli.capabilities.help": "このインストールで利用できる既知の機能を一覧",
   "cli.capabilities.json": "機械可読 JSON（スキル／スクリプト用）",
+  "cli.info.help": "解決済みの設定・履歴・機能・アセット・ソースのパスを表示",
+  "cli.info.json": "機械可読 JSON（スキル／スクリプト用）",
   "cli.workflows.help": "GitHub Actions workflow の action runtime を走査",
   "cli.workflows.json": "機械可読 JSON を出力",
   "cli.workflows.check": "EOL Node の action があれば 1 を返す",

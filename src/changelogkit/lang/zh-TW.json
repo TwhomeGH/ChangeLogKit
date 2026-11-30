@@ -30,6 +30,8 @@
   "cli.locales.help": "列出支援的 UI 語系",
   "cli.capabilities.help": "列出此安裝版本支援的已知功能",
   "cli.capabilities.json": "機器可讀 JSON（供技能與腳本使用）",
+  "cli.info.help": "顯示實際解析的設定、歷史、功能、資產與來源路徑",
+  "cli.info.json": "機器可讀 JSON（供技能與腳本使用）",
   "cli.workflows.help": "掃描 GitHub Actions workflow 的 action runtime",
   "cli.workflows.json": "輸出機器可讀 JSON",
   "cli.workflows.check": "有 action 使用 EOL Node 時回傳 1",

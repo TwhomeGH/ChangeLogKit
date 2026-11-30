@@ -17,6 +17,7 @@ changelogkit community-init                    # 產生「社群與開發交流�
 changelogkit docs [--check] [--summary]        # 檢查文件分類（錯誤回 1）
 changelogkit docs-init                         # 印出可貼上的 docs TOML 範本
 changelogkit capabilities [--json]              # 列出此安裝版本的已知功能
+changelogkit info [--json]                      # 顯示實際解析的 repo／設定／路徑
 changelogkit workflows [--json] [--check]       # 掃描 GitHub Actions action runtime
 ```
 
@@ -37,6 +38,8 @@ changelogkit workflows [--json] [--check]       # 掃描 GitHub Actions action r
 查詢類子命令：`languages`（列出**程式語言**：API 宣告掃描涵蓋範圍）、`locales`（列出 **UI 語系**，`*` 標示目前生效者）與 `capabilities`（列出此安裝版本的已知功能）。
 
 `capabilities --json` 是給技能／腳本使用的機器可讀清單；它只描述穩定的功能邊界，不取代 `--help` 與本文件。清單未列出的功能不代表不存在，應以實際版本的 `--help`／原始碼為準。
+
+`info` 用來確認目前工作目錄**實際**解析到哪個 repo root、`.changelog.toml`、history、features、assets 與 sources；`info --json` 輸出穩定欄位供技能與腳本使用。沒有 `.changelog.toml` 時會顯示 `none (defaults)`，不要靠 README 猜測。
 
 ## 本機開發（用工作區原始碼）
 

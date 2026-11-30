@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026.11.30 09:20 changelogkit 0.15.0 發佈
+
+**類型**: 功能 · **檔案**: `info.py`、`cli.py`、`capabilities.py`、`Docs/usage.md`
+
+### 問題 - 無法確認目前工作目錄實際讀哪個 config／history／features／sources
+
+### 修改 - 新增 `changelogkit info`
+
+- 印出 repo root、實際找到的 `.changelog.toml`（找不到顯示 defaults）、解析後的 history 與 features 路徑及存在狀態。
+- 分別顯示 assets 的 override 與套件預設目錄。
+- 列出全部 sources，包含不存在者並標記 `missing`，不默默略過。
+- `info --json` 提供 schema 1 的穩定欄位，供技能與腳本判斷。
+- capabilities 新增 `repo.info`（since 0.15.0）；補三個路徑解析測試與 CLI JSON 測試。
+
+---
+
 ## 2026.11.30 08:57 changelogkit 0.14.5 發佈
 
 **類型**: 修正 · **檔案**: `assets/dev.js`、`assets/static_commit.html`

@@ -107,6 +107,13 @@ FEATURES = [
         "commands": ["capabilities"],
     },
     {
+        "id": "repo.info",
+        "since": "0.15.0",
+        "summary": "Show the resolved repo root, config, history, features, assets and sources.",
+        "surfaces": ["cli"],
+        "commands": ["info"],
+    },
+    {
         "id": "docs.bundled",
         "since": "0.14.2",
         "summary": "Wheel includes usage and pages docs under changelogkit/docs/.",
@@ -137,6 +144,7 @@ COMMANDS = [
     "sort",
     "community-init",
     "capabilities",
+    "info",
     "workflows",
 ]
 

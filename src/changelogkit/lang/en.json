@@ -30,6 +30,8 @@
   "cli.locales.help": "List supported UI languages",
   "cli.capabilities.help": "List known features supported by this installation",
   "cli.capabilities.json": "Machine-readable JSON (for skills and scripts)",
+  "cli.info.help": "Show resolved config, history, features, assets and sources",
+  "cli.info.json": "Machine-readable JSON (for skills and scripts)",
   "cli.workflows.help": "Scan GitHub Actions workflows for action runtime issues",
   "cli.workflows.json": "Machine-readable JSON",
   "cli.workflows.check": "Exit 1 when an action uses an EOL Node runtime",
