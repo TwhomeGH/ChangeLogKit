@@ -109,6 +109,11 @@ function renderDiff(j) {
         if (!states.has(file)) states.set(file, { block: "" });
       }
     }
+    // hunk 只是檔案片段，可能從區塊註釋中間開始，也沒有結尾。
+    // 若把狀態帶過 hunk，後面的程式碼會被誤染成註釋。
+    if (cls === "d-hunk" && file) {
+      states.set(file, { block: "" });
+    }
     if (cls === "d-add" || cls === "d-del" || cls === "d-ctx") {
       const mark = l[0] || " ";
       // 每個檔案各自保存區塊註釋狀態；不要讓上一個檔案的註釋顏色溢出。

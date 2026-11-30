@@ -1406,6 +1406,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn("rgba(16, 185, 129, .09)", css)
         self.assertIn("inset 3px 0 0", css)
 
+    def test_diff_resets_block_comment_state_at_hunks(self):
+        self.assertIn('cls === "d-hunk"', assets.read("dev.js"))
+        self.assertIn('classList.contains("d-hunk")', assets.read("static_commit.html"))
+
     def test_top_button_binds_after_dom_ready(self):
         # #totop 在這些模板中排在 script 之後；若在 script 內直接查詢會拿到 null。
         theme = assets.read("theme.js")

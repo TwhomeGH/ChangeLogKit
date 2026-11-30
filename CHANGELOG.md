@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.11.30 08:57 changelogkit 0.14.5 發佈
+
+**類型**: 修正 · **檔案**: `assets/dev.js`、`assets/static_commit.html`
+
+### 問題 - hunk 從 JSDoc 中間截斷時，後續程式碼被誤染成註解
+
+### 修改 - 每個 diff hunk 重設區塊註釋狀態
+
+- diff context 可能只包含 `/**` 與前幾行，結尾 `*/` 不在同一 hunk；原本狀態會延續，讓後續程式碼被當成註解。
+- 動態與靜態 diff 都在 `@@` hunk 邊界重設 `block` 狀態；JSDoc 行本身仍正常顯示為註解，後續程式碼恢復一般顏色。
+- 實測 `packages/cli/src/index.mjs` 的 `--source` 差異：`@returns` 後接 hunk header，`options.errors` 之後不再是註解色。
+
+---
+
 ## 2026.11.30 08:44 changelogkit 0.14.4 發佈
 
 **類型**: 修正 · **檔案**: `assets/dev.css`、`assets/dev.js`、`assets/static_commit.html`、`export.py`

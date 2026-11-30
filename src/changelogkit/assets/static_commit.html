@@ -34,9 +34,15 @@
 <script>
 /* diff 內文（+／-／context）依檔案語言就地語法上色；行首符號另以 dmark 呈現。 */
 const states = new Map();
-for (const el of document.querySelectorAll(".dline[data-line]")) {
+let file = "";
+for (const el of document.querySelectorAll(".dline")) {
+  if (el.classList.contains("d-hunk")) {
+    if (file) states.set(file, { block: "" });
+    continue;
+  }
   const raw = el.getAttribute("data-line");
-  const file = el.getAttribute("data-file") || "";
+  if (!raw) continue;
+  file = el.getAttribute("data-file") || file;
   if (!states.has(file)) states.set(file, { block: "" });
   const mark = raw[0] || " ";
   el.innerHTML = '<span class="dmark">' + window.HL.esc(mark) + "</span>" +
