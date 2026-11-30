@@ -751,6 +751,17 @@ class DocsTests(unittest.TestCase):
 
 
 class ExportTests(unittest.TestCase):
+    def test_diff_html_marks_file_for_language_aware_highlighting(self):
+        html = export._diff_html(
+            "diff --git a/src/x.mjs b/src/x.mjs\n"
+            "--- a/src/x.mjs\n"
+            "+++ b/src/x.mjs\n"
+            "@@ -1 +1 @@\n"
+            "+const x = 1;\n"
+        )
+        self.assertIn('data-file="src/x.mjs"', html)
+        self.assertIn('data-line="+const x = 1;"', html)
+
     def test_doc_url_is_stable_and_encoded(self):
         self.assertEqual(export._doc_url("app", "Docs/api/README.md"), "docs/app/Docs/api/README.html")
         self.assertEqual(export._doc_url("app", "Docs/my doc.md"), "docs/app/Docs/my%20doc.html")
@@ -846,6 +857,7 @@ class ExportTests(unittest.TestCase):
             self.assertTrue(commit_page.is_file())
             commit_html = commit_page.read_text(encoding="utf-8")
             self.assertIn('class="dline', commit_html)
+            self.assertIn('data-file="', commit_html)
             self.assertIn("init", commit_html)
 
             doc = (out / "docs" / "app" / "Docs" / "api" / "README.html").read_text(encoding="utf-8")
@@ -1388,6 +1400,11 @@ class AssetTests(unittest.TestCase):
     def test_default_asset(self):
         config.reset()
         self.assertIn("--accent", assets.read("theme.css"))
+
+    def test_diff_lines_use_subtle_tint_and_edge_bar(self):
+        css = assets.read("dev.css")
+        self.assertIn("rgba(16, 185, 129, .09)", css)
+        self.assertIn("inset 3px 0 0", css)
 
     def test_top_button_binds_after_dom_ready(self):
         # #totop 在這些模板中排在 script 之後；若在 script 內直接查詢會拿到 null。

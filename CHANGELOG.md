@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026.11.30 08:44 changelogkit 0.14.4 發佈
+
+**類型**: 修正 · **檔案**: `assets/dev.css`、`assets/dev.js`、`assets/static_commit.html`、`export.py`
+
+### 問題 - diff 整行綠／紅底色太濃，且所有檔案都用 Swift 規則上色
+
+### 修改 - 淡化差異底色並依檔案語言上色
+
+- `.d-add`／`.d-del` 底色降到 `.09`，另加左側 3px 色條，避免壓過語法顏色。
+- 動態 diff 依 `+++ b/...` 判斷檔案，使用 `HL.code` 與對應語言，並為每個檔案保留註釋狀態。
+- 靜態 commit 頁同步輸出 `data-file`，前端使用相同語言感知上色。
+- 新增 `_diff_html` 的 `data-file` 回歸測試；全部 100 個測試通過。
+
+---
+
 ## 2026.11.30 08:36 changelogkit 0.14.3 發佈
 
 **類型**: 修正 · **檔案**: `assets/theme.js`、`assets/dev.js`、`assets/static_*.html`

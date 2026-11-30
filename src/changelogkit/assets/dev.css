@@ -123,8 +123,9 @@ details.symgroup .syms .card { margin: 8px 0 }
 }
 .dline { display: block; padding: 0 12px }
 .dmark { display: inline-block; width: 1.3em; color: var(--mut); user-select: none }
-.d-add { background: rgba(16, 185, 129, .14) }
-.d-del { background: rgba(239, 68, 68, .13) }
+/* 差異行只留淡底色，左側另加色條；避免整片綠色／紅色壓過語法上色。 */
+.d-add { background: rgba(16, 185, 129, .09); box-shadow: inset 3px 0 0 rgba(16, 185, 129, .85) }
+.d-del { background: rgba(239, 68, 68, .09); box-shadow: inset 3px 0 0 rgba(239, 68, 68, .8) }
 .d-add .dmark { color: #059669 } .d-del .dmark { color: #dc2626 }
 .d-hunk { color: #8b5cf6; background: rgba(139, 92, 246, .08) }
 .d-file { color: var(--mut); font-weight: 600 }

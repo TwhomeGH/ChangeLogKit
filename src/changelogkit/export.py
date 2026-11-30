@@ -144,11 +144,19 @@ def _diff_class(line):
 
 
 def _diff_html(text):
-    """unified diff → ``<pre class="dpre">``（每行帶類別；內文行附 data-line 供前端上色）。"""
+    """unified diff → ``<pre class="dpre">``（每行帶類別；內文行附 data-line／data-file 供前端上色）。"""
     lines = []
+    path = ""
     for line in text.split("\n"):
         cls = _diff_class(line)
-        attr = ' data-line="%s"' % _esc(line) if cls in ("d-add", "d-del", "d-ctx") else ""
+        if line.startswith("+++ "):
+            candidate = line[4:].strip()
+            path = "" if candidate == "/dev/null" else candidate.removeprefix("b/")
+        attr = ""
+        if cls in ("d-add", "d-del", "d-ctx"):
+            attr = ' data-line="%s"' % _esc(line)
+            if path:
+                attr += ' data-file="%s"' % _esc(path)
         lines.append('<span class="dline %s"%s>%s</span>' % (cls, attr, _esc(line) or " "))
     return '<pre class="dpre">%s</pre>' % "".join(lines)
 

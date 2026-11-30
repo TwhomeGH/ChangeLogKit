@@ -95,15 +95,26 @@ function diffLineClass(l) {
 function renderDiff(j) {
   if (j.empty) return '<p class="muted">' + CK_T("dev.diff_empty") + "</p>";
   const hl = window.HL;
-  const swift = hl ? hl.swift : (t) => esc(t);
   const esc2 = hl ? hl.esc : esc;
-  const state = { block: false };
+  const states = new Map();
+  let file = "";
+  let lang = "";
   const body = j.diff.split("\n").map((l) => {
     const cls = diffLineClass(l);
-    if (cls === "d-file") state.block = false;
+    if (l.startsWith("+++ ")) {
+      const path = l.slice(4).trim();
+      if (path !== "/dev/null") {
+        file = path.replace(/^b\//, "");
+        lang = hl && hl.langFromPath ? hl.langFromPath(file) : "";
+        if (!states.has(file)) states.set(file, { block: "" });
+      }
+    }
     if (cls === "d-add" || cls === "d-del" || cls === "d-ctx") {
       const mark = l[0] || " ";
-      return `<span class="dline ${cls}"><span class="dmark">${esc2(mark)}</span>${swift(l.slice(1), state)}</span>`;
+      // 每個檔案各自保存區塊註釋狀態；不要讓上一個檔案的註釋顏色溢出。
+      const state = states.get(file) || { block: "" };
+      const code = hl && hl.code ? hl.code(l.slice(1), state, lang) : esc2(l.slice(1));
+      return `<span class="dline ${cls}"><span class="dmark">${esc2(mark)}</span>${code}</span>`;
     }
     return `<span class="dline ${cls}"><span class="dmark"> </span>${esc2(l)}</span>`;
   }).join("");
