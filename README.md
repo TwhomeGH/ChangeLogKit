@@ -2,7 +2,7 @@
 
 本機（開發機）用的兩合一工具，與特定 repo 解耦：
 
-- **變更歷史 GUI**：解析 `Docs/ChangeHistory.md`（路徑可設定），提供網頁瀏覽／新增／編輯與 CLI 檢索。
+- **變更歷史 GUI**：預設解析 `Docs/ChangeHistory.md`；若 repo 的 `.changelog.toml` 設定了 `history`，以設定值為準（本 repo 即指向根目錄 `CHANGELOG.md`）。提供網頁瀏覽／新增／編輯與 CLI 檢索。
 - **開發索引**：唯讀索引 Git 近期改動（提交可展開看 unified diff，含語法上色）、Swift 宣告定位、Markdown 文件與鎖定套件。
 
 不需要 Xcode；只要開發機有 Python 3.10+ 與 `git`。
