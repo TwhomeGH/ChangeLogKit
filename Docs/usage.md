@@ -39,7 +39,7 @@ changelogkit workflows [--json] [--check]       # 掃描 GitHub Actions action r
 
 `capabilities --json` 是給技能／腳本使用的機器可讀清單；它只描述穩定的功能邊界，不取代 `--help` 與本文件。清單未列出的功能不代表不存在，應以實際版本的 `--help`／原始碼為準。
 
-`info` 用來確認目前工作目錄**實際**解析到哪個 repo root、`.changelog.toml`、history、features、assets 與 sources；`info --json` 輸出穩定欄位供技能與腳本使用。沒有 `.changelog.toml` 時會顯示 `none (defaults)`，不要靠 README 猜測。
+`info` 用來確認目前工作目錄**實際**解析到哪個 repo root、`.changelog.toml`、history、features、assets 與 sources；`info --json` 輸出穩定欄位供技能與腳本使用。沒有 `.changelog.toml` 時會顯示 `none (defaults)`，不要靠 README 猜測。`install` 區塊會列出實際執行這個命令的版本、Python、module 與 PATH command，避免把不同 Python 環境的安裝混在一起。
 
 ## 本機開發（用工作區原始碼）
 

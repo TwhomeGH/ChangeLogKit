@@ -5,6 +5,9 @@
 """
 
 import json
+import shutil
+import sys
+from pathlib import Path
 
 from . import assets, buildinfo, config
 
@@ -27,6 +30,13 @@ def snapshot():
         "schema": SCHEMA,
         "tool": "changelogkit",
         "version": buildinfo.version(),
+        "install": {
+            "version": buildinfo.version(),
+            "python": sys.executable,
+            "module": str(Path(__file__).resolve().parent),
+            "pathCommand": shutil.which("changelogkit"),
+            "argv0": sys.argv[0],
+        },
         "repoRoot": str(cfg.root),
         "config": {
             "path": str(config_path) if config_found else None,
@@ -70,7 +80,12 @@ def render():
     override_state = (
         "exists" if data["assets"]["overrideExists"] else "not set" if not override else "missing"
     )
+    install = data["install"]
     lines = [
+        "install:   %s" % install["version"],
+        "           python=%s" % install["python"],
+        "           module=%s" % install["module"],
+        "           command=%s" % (install["pathCommand"] or "not on PATH"),
         "repo:      %s" % data["repoRoot"],
         "config:    %s" % config_text,
         "history:   %s  (%s)"

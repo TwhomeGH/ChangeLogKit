@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.11.30 09:35 changelogkit 0.15.1 發佈
+
+**類型**: 功能 · **檔案**: `info.py`、`Docs/usage.md`
+
+### 問題 - `info` 只說讀哪個 repo，卻沒說目前是哪個 Python／module 在執行
+
+### 修改 - 補上 install 診斷
+
+- `info` 新增 `install`：實際版本、Python 執行檔、套件 module 目錄、PATH 上的 command 與 argv[0]。
+- 人類輸出同步顯示，方便區分「目前這個命令」與其他 Python 環境的安裝。
+- 補 `install.python` 斷言；`changelogkit-setup` 改用 discovery 腳本處理多個 Python 環境。
+
+---
+
 ## 2026.11.30 09:20 changelogkit 0.15.0 發佈
 
 **類型**: 功能 · **檔案**: `info.py`、`cli.py`、`capabilities.py`、`Docs/usage.md`

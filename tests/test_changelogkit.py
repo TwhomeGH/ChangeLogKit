@@ -139,6 +139,8 @@ class InfoTests(unittest.TestCase):
         with TempRepo() as repo:
             data = info.snapshot()
             self.assertEqual(data["repoRoot"], str(repo.root))
+            self.assertEqual(data["install"]["python"], sys.executable)
+            self.assertTrue(data["install"]["module"])
             self.assertTrue(data["config"]["found"])
             self.assertEqual(data["history"]["path"], str(repo.root / "Docs" / "ChangeHistory.md"))
             self.assertTrue(data["history"]["exists"])
