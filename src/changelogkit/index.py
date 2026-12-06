@@ -430,6 +430,7 @@ def workflows_page():
         project_title=html.escape(cfg.project),
         todo_link=todo_link(),
         api_nav=api_nav(),
+        workflow_digest=json.dumps(workflows.digest(cfg)),
         i18n_json=json.dumps(i18n.js_dict(), ensure_ascii=False),
         **i18n.subs(),
     )

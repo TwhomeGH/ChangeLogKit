@@ -477,6 +477,44 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(workflows._compare_release("v6.0.2", "exact", "v6.0.2"), "current")
         self.assertEqual(workflows._compare_release("0f8a1b3", "sha", "v7.0.0"), "pinned")
 
+    def test_workflow_digest_tracks_local_files(self):
+        with TempRepo() as repo:
+            workflow = repo.root / ".github" / "workflows" / "ci.yml"
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text(
+                "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v5\n", encoding="utf-8"
+            )
+            config.reset()
+            cfg = config.load(repo.root)
+            first = workflows.digest(cfg)
+            workflow.write_text(
+                "jobs:\n  build:\n    steps:\n      - uses: actions/cache@v4\n", encoding="utf-8"
+            )
+            self.assertNotEqual(first, workflows.digest(cfg))
+
+    def test_report_cache_reuses_unchanged_scan(self):
+        with TempRepo() as repo:
+            workflow = repo.root / ".github" / "workflows" / "ci.yml"
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text(
+                "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v5\n", encoding="utf-8"
+            )
+            config.reset()
+            cfg = config.load(repo.root)
+            workflows.clear_cache()
+            calls = []
+            original_runtime = workflows._runtime
+            original_latest = workflows._latest_release
+            workflows._runtime = lambda repo, path, ref: calls.append("runtime") or ("node24", "")
+            workflows._latest_release = lambda repo: calls.append("latest") or ("v6.0.2", "")
+            try:
+                workflows.report(cfg)
+                workflows.report(cfg)
+            finally:
+                workflows._runtime = original_runtime
+                workflows._latest_release = original_latest
+            self.assertEqual(calls, ["runtime", "latest"])
+
     def test_workflows_cli_json(self):
         with TempRepo() as repo:
             workflow = repo.root / ".github" / "workflows" / "ci.yml"

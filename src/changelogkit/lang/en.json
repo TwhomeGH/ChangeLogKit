@@ -84,6 +84,7 @@
   "nav.api": "API docs",
   "nav.workflows": "Workflow health",
   "workflows.title": "Workflow health",
+  "workflows.refresh": "Refresh workflow scan",
   "workflows.hint": "Action references are scanned locally; runtimes are checked from each action's action.yml when GitHub auth is available.",
   "workflows.summary": "{actions} actions · {eol} EOL Node · {unknown} unknown",
   "workflows.file": "Workflow",

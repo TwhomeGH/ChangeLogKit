@@ -84,6 +84,7 @@
   "nav.api": "API ドキュメント",
   "nav.workflows": "Workflow 健全性",
   "workflows.title": "Workflow 健全性チェック",
+  "workflows.refresh": "workflow を再スキャン",
   "workflows.hint": "action 参照はローカルで走査し、GitHub 認証がある場合は各 action の action.yml から runtime を確認します。",
   "workflows.summary": "{actions} actions · {eol} EOL Node · {unknown} unknown",
   "workflows.file": "Workflow",

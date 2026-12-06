@@ -16,7 +16,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlencode, urlparse
 
-from . import apidocs, assets, buildinfo, community, config, history, i18n, index, todo
+from . import apidocs, assets, buildinfo, community, config, history, i18n, index, todo, workflows
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -156,6 +156,16 @@ class Handler(BaseHTTPRequestHandler):
                         "open": data["open"],
                         "pct": pct,
                     },
+                    ensure_ascii=False,
+                ),
+                "application/json; charset=utf-8",
+            )
+        if u.path == "/api/workflows":
+            cfg = config.load()
+            return self._send(
+                200,
+                json.dumps(
+                    {"configured": bool(cfg.workflows), "digest": workflows.digest(cfg)},
                     ensure_ascii=False,
                 ),
                 "application/json; charset=utf-8",

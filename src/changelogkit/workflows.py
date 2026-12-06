@@ -7,6 +7,7 @@ reported as ``unknown`` rather than guessed.
 """
 
 import base64
+import hashlib
 import html
 import json
 import os
@@ -23,7 +24,10 @@ from . import i18n
 API = "https://api.github.com"
 EOL_NODES = {"node12", "node16", "node20"}
 CACHE_TTL = 600
+MAX_REMOTE_LOOKUPS = 100
+REPORT_CACHE_MAX = 32
 _cache = {}
+_report_cache = {}
 _USES = re.compile(r"^\s*(?:-\s*)?uses:\s*[\"']?([^\"'\s#]+)")
 
 
@@ -204,8 +208,40 @@ def _latest_release(repo):
 
 
 def clear_cache():
-    """測試或需要重新查詢時清空 runtime／latest cache。"""
+    """測試或需要重新查詢時清空 runtime／latest／report cache。"""
     _cache.clear()
+    _report_cache.clear()
+
+
+def digest(cfg):
+    """回傳本地 workflow 設定與檔案的變更摘要；不呼叫網路。"""
+    entries = [["root", str(cfg.root), 0, 0]]
+    config_path = cfg.root / ".changelog.toml"
+    if config_path.is_file():
+        stat = config_path.stat()
+        entries.append(["config", stat.st_size, stat.st_mtime_ns, 0])
+    else:
+        entries.append(["config", 0, 0, 0])
+    root = cfg.workflows
+    if root and root.is_dir():
+        paths = sorted(list(root.glob("*.yml")) + list(root.glob("*.yaml")))
+        for path in paths:
+            try:
+                stat = path.stat()
+            except OSError:
+                continue
+            else:
+                entries.append(
+                    [
+                        path.relative_to(cfg.root).as_posix()
+                        if path.is_relative_to(cfg.root)
+                        else path.as_posix(),
+                        stat.st_size,
+                        stat.st_mtime_ns,
+                    ]
+                )
+    payload = json.dumps(entries, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def classify(runtime, kind="action"):
@@ -299,17 +335,26 @@ def enrich(cfg, data):
             if action["kind"] == "action":
                 action["reason"] = "runtime-disabled"
         data["auth"] = "disabled"
+    lookups = 0
     for action in data["actions"]:
         if action["kind"] not in ("action", "workflow"):
             continue
         if action["kind"] == "action" and cfg.workflow_runtime:
-            runtime, reason = _runtime(action["repo"], action["path"], action["ref"])
-            action["runtime"] = runtime
-            action["status"] = classify(runtime, action["kind"])
-            action["reason"] = reason
+            if lookups >= MAX_REMOTE_LOOKUPS:
+                action["reason"] = "lookup-limit"
+            else:
+                lookups += 1
+                runtime, reason = _runtime(action["repo"], action["path"], action["ref"])
+                action["runtime"] = runtime
+                action["status"] = classify(runtime, action["kind"])
+                action["reason"] = reason
         if not cfg.workflow_latest:
             action["latest_reason"] = "latest-disabled"
             continue
+        if lookups >= MAX_REMOTE_LOOKUPS:
+            action["latest_reason"] = "lookup-limit"
+            continue
+        lookups += 1
         latest, latest_reason = _latest_release(action["repo"])
         action["latest"] = latest
         action["latest_reason"] = latest_reason
@@ -318,12 +363,20 @@ def enrich(cfg, data):
 
 
 def report(cfg):
+    key = (digest(cfg), cfg.workflow_runtime, cfg.workflow_latest)
+    now = time.monotonic()
+    cached = _report_cache.get(key)
+    if cached and now - cached[0] < CACHE_TTL:
+        return cached[1]
     data = scan(cfg)
     enrich(cfg, data)
     data["summary"] = {
         status: sum(1 for action in data["actions"] if action["status"] == status)
         for status in ("ok", "eol", "unknown", "local", "docker", "workflow")
     }
+    if len(_report_cache) >= REPORT_CACHE_MAX:
+        _report_cache.pop(next(iter(_report_cache)))
+    _report_cache[key] = (now, data)
     return data
 
 

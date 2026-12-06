@@ -84,6 +84,7 @@
   "nav.api": "API 文档",
   "nav.workflows": "Workflow 健康",
   "workflows.title": "Workflow 健康检查",
+  "workflows.refresh": "重新扫描 workflow",
   "workflows.hint": "本地扫描 action 引用；有 GitHub 认证时，从各 action 的 action.yml 查询 runtime。",
   "workflows.summary": "{actions} 个 action · {eol} 个 EOL Node · {unknown} 个未知",
   "workflows.file": "Workflow",

@@ -135,6 +135,14 @@ FEATURES = [
         "config": ["workflows"],
         "commands": ["workflows"],
     },
+    {
+        "id": "workflows.watch",
+        "since": "0.17.0",
+        "summary": "Refresh the dynamic workflow page when local workflow files change.",
+        "surfaces": ["web"],
+        "config": ["workflows"],
+        "commands": ["workflows"],
+    },
 ]
 
 COMMANDS = [

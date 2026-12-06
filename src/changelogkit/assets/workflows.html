@@ -17,6 +17,7 @@
   {{todo_link}}
   {{api_nav}}
   <span class="spacer"></span>
+  <button id="workflows-refresh" aria-label="{{t.workflows.refresh}}" data-i18n-aria="workflows.refresh" title="{{t.workflows.refresh}}" data-i18n-title="workflows.refresh">↻</button>
   <button id="locale" type="button">🌐</button>
   <button id="theme" aria-label="{{t.btn.theme}}" data-i18n-aria="btn.theme" title="{{t.btn.theme}}" data-i18n-title="btn.theme">🌙</button>
 </header>
@@ -24,4 +25,26 @@
   <p class="muted" data-i18n="workflows.hint">{{hint}}</p>
   {{content}}
 </main>
+<script>
+window.CK_WORKFLOW_DIGEST = {{workflow_digest}};
+(() => {
+  const refresh = document.getElementById("workflows-refresh");
+  if (refresh) refresh.addEventListener("click", () => location.reload());
+  let digest = window.CK_WORKFLOW_DIGEST || "";
+  let pending = 0;
+  const check = async () => {
+    if (document.hidden) return;
+    try {
+      const response = await fetch("/api/workflows", { cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (data.digest && data.digest !== digest && !pending) {
+        pending = setTimeout(() => location.reload(), 600);
+      }
+    } catch (_) { /* server 不可用時保留目前頁面 */ }
+  };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+  setInterval(check, 5000);
+})();
+</script>
 </body></html>

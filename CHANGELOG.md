@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026.12.07 05:50 changelogkit 0.17.0 發佈
+
+**類型**: 功能 · **檔案**: `workflows.py`、`server.py`、`index.py`、`assets/workflows.html`
+
+### 問題 - 本地 workflow 檔變更後，頁面不會自動更新，反覆重新整理又可能重掃 GitHub
+
+### 修改 - 本地 digest 監看與 report cache
+
+- 新增 `workflows.digest(cfg)`：只讀 workflow 檔與 `.changelog.toml`，不呼叫網路。
+- 新增 `/api/workflows`：只回傳本地 digest，供頁面判斷是否 reload。
+- 動態 `/workflows` 加 `↻` 與 5 秒 polling；分頁隱藏時暫停，檔案變更後 debounce reload。
+- `workflows.report()` 以 digest 為 key 快取結果，同一份 workflow 不重複查詢 runtime／latest。
+- 遠端查詢加上 100 次上限；超過的 action 標記 `lookup-limit`，不讓大量 action 卡死頁面。
+- 測試涵蓋 digest 變更與 report cache；共 108 個測試通過。
+
+---
+
 ## 2026.12.07 05:31 changelogkit 0.16.0 發佈
 
 **類型**: 功能 · **檔案**: `workflows.py`、`config.py`、`assets/dev.css`、`lang/*.json`
