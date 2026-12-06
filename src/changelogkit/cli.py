@@ -42,13 +42,15 @@ def cmd_workflows(args):
         for action in data["actions"]:
             runtime = action["runtime"] or "—"
             print(
-                "%-32s:%-4s %-34s %-10s %s"
+                "%-32s:%-4s %-34s %-10s %-10s %-12s %s"
                 % (
                     action["workflow"],
                     action["line"],
                     action["uses"],
                     runtime,
                     action["status"],
+                    action.get("latest") or "—",
+                    action.get("latest_status") or "unknown",
                 )
             )
         print(

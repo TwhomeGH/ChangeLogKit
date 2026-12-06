@@ -206,16 +206,25 @@ repo 有 `.github/workflows` 時會自動提供 `/workflows` 頁面與靜態站 
   ```
 
 - **不要在 `.changelog.toml` 放 token**。
-- 沒有認證或查詢失敗時，runtime 顯示 `unknown`，頁面仍可用。
+- 沒有認證或查詢失敗時，runtime／latest 顯示 `unknown`，頁面仍可用。
 
 ```toml
 [tool.changelog.workflows]
 enabled = true          # 有 workflow 目錄時自動啟用；false 可關閉
 runtime = true          # 設 false 只做本地掃描，不查 runtime
+latest = true           # 設 false 不查最新 release；releases 連結仍保留
 # path = ".github/workflows"  # 選填：自訂目錄
 ```
 
-`node12`／`node16`／`node20` 會標成 EOL Node；`node24`、composite、Docker 與重用 workflow 會顯示各自狀態。CLI 可用 `changelogkit workflows --check` 在 EOL runtime 時回傳 1。
+`node12`／`node16`／`node20` 會標成 EOL Node；`node24`、composite、Docker 與重用 workflow 會顯示各自狀態。
+
+頁面另外顯示：
+
+- Ref 類型：`主要標籤`（如 `v6`）、`精確版本`（`v6.0.2`）、`固定 SHA`、`分支／未知`。
+- Latest release 與更新狀態：`目前版本`、`有修補版`、`有主要版本`、`已固定`、`未知`。
+- 每個 action 旁有 `releases` 連結，沒有 GitHub 認證時仍可自行查看可用版本。
+
+CLI 可用 `changelogkit workflows --check` 在 EOL runtime 時回傳 1。
 
 ## 外部 API 文件（選填）
 

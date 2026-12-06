@@ -227,7 +227,7 @@ h3.group {
 .workflow-summary { margin: 12px 0 }
 .workflow-summary p { margin: 6px 0 }
 .workflow-table-wrap { overflow: auto; margin: 12px 0 30px }
-.workflow-table { width: 100%; border-collapse: collapse; font-size: 13px }
+.workflow-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 13px }
 .workflow-table th, .workflow-table td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top }
 .workflow-table th { background: var(--code); font-weight: 600 }
 .workflow-table code { overflow-wrap: anywhere }
@@ -236,3 +236,10 @@ h3.group {
 .wf-eol { color: var(--warn); border-color: currentColor }
 .wf-unknown { color: var(--mut); border-color: currentColor }
 .wf-local, .wf-docker, .wf-workflow { color: var(--accent); border-color: currentColor }
+.workflow-table td:first-child { white-space: nowrap }
+.wf-kind { color: var(--mut); font-size: 11px; white-space: nowrap }
+.wf-releases { display: inline-block; margin-left: 4px; font-size: 11px; color: var(--mut); white-space: nowrap }
+.wf-update-current { color: var(--ok, #2e7d32); border-color: currentColor }
+.wf-update-patch { color: var(--warn); border-color: currentColor }
+.wf-update-major { color: #dc2626; border-color: currentColor; font-weight: 600 }
+.wf-update-pinned, .wf-update-unknown { color: var(--mut); border-color: currentColor }

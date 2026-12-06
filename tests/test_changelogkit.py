@@ -450,14 +450,32 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(data["actions"][2]["kind"], "workflow")
             self.assertEqual(data["actions"][3]["kind"], "docker")
             original = workflows._runtime
+            original_latest = workflows._latest_release
             workflows._runtime = lambda repo, path, ref: ("node20", "")
+            workflows._latest_release = lambda repo: ("v6.0.2", "")
             try:
                 workflows.enrich(cfg, data)
             finally:
                 workflows._runtime = original
+                workflows._latest_release = original_latest
             self.assertEqual(data["actions"][0]["status"], "eol")
+            self.assertEqual(data["actions"][0]["ref_kind"], "major")
+            self.assertEqual(data["actions"][0]["latest"], "v6.0.2")
+            self.assertEqual(data["actions"][0]["latest_status"], "major")
+            self.assertIn("/releases", workflows._source_link(data["actions"][0]))
             self.assertEqual(workflows.classify("node24"), "ok")
             self.assertEqual(workflows.classify("node20"), "eol")
+
+    def test_ref_kind_and_release_comparison(self):
+        self.assertEqual(workflows._ref_kind("v6", "action"), "major")
+        self.assertEqual(workflows._ref_kind("v6.0.1", "action"), "exact")
+        self.assertEqual(workflows._ref_kind("0f8a1b3", "action"), "sha")
+        self.assertEqual(workflows._ref_kind("main", "action"), "branch")
+        self.assertEqual(workflows._compare_release("v6", "major", "v6.0.2"), "current")
+        self.assertEqual(workflows._compare_release("v6", "major", "v7.0.0"), "major")
+        self.assertEqual(workflows._compare_release("v6.0.1", "exact", "v6.0.2"), "patch")
+        self.assertEqual(workflows._compare_release("v6.0.2", "exact", "v6.0.2"), "current")
+        self.assertEqual(workflows._compare_release("0f8a1b3", "sha", "v7.0.0"), "pinned")
 
     def test_workflows_cli_json(self):
         with TempRepo() as repo:
@@ -467,7 +485,7 @@ class WorkflowTests(unittest.TestCase):
                 "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v5\n", encoding="utf-8"
             )
             (repo.root / ".changelog.toml").write_text(
-                TOML + "[tool.changelog.workflows]\nruntime = false\n",
+                TOML + "[tool.changelog.workflows]\nruntime = false\nlatest = false\n",
                 encoding="utf-8",
             )
             config.reset()
@@ -487,7 +505,7 @@ class WorkflowTests(unittest.TestCase):
                 "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v5\n", encoding="utf-8"
             )
             (repo.root / ".changelog.toml").write_text(
-                TOML + "[tool.changelog.workflows]\nruntime = false\n",
+                TOML + "[tool.changelog.workflows]\nruntime = false\nlatest = false\n",
                 encoding="utf-8",
             )
             config.reset()

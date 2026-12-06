@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026.12.07 05:31 changelogkit 0.16.0 發佈
+
+**類型**: 功能 · **檔案**: `workflows.py`、`config.py`、`assets/dev.css`、`lang/*.json`
+
+### 問題 - workflow 頁只顯示 runtime，沒有 ref 類型、最新版本或 releases 入口
+
+### 修改 - action 版本探測與 releases 連結
+
+- 本地判斷 ref 類型：主要標籤、精確版本、固定 SHA、分支／未知。
+- 有 GitHub 認證時查詢 latest release，顯示目前版本／有修補版／有主要版本／已固定／未知。
+- 每個 action 旁新增 releases 連結；沒有認證時仍可自行查看。
+- `[tool.changelog.workflows] latest = false` 可關閉最新版本查詢。
+- 表格新增最新版本欄位與窄螢幕水平捲動；CLI 文字輸出同步顯示最新版本。
+- 補 ref 類型、版本比較與 releases 連結測試；全部 106 個測試通過。
+
+---
+
 ## 2026.11.30 09:35 changelogkit 0.15.1 發佈
 
 **類型**: 功能 · **檔案**: `info.py`、`Docs/usage.md`

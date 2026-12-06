@@ -127,6 +127,14 @@ FEATURES = [
         "config": ["workflows"],
         "commands": ["workflows"],
     },
+    {
+        "id": "workflows.latest",
+        "since": "0.16.0",
+        "summary": "Show ref kind, latest action release and release links for workflow actions.",
+        "surfaces": ["cli", "web", "static"],
+        "config": ["workflows"],
+        "commands": ["workflows"],
+    },
 ]
 
 COMMANDS = [

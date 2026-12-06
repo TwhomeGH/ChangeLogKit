@@ -102,6 +102,7 @@ class Config:
     api_warnings: list = field(default_factory=list)  # API 設定問題（不致命）
     workflows: Path | None = None  # 選填：GitHub Actions workflow 目錄
     workflow_runtime: bool = True  # 是否查詢 action runtime
+    workflow_latest: bool = True  # 是否查詢 action 最新 release
     workflow_warnings: list = field(default_factory=list)  # workflow 設定問題
 
 
@@ -338,13 +339,16 @@ def _from_table(root, table):
     workflow_warnings = []
     workflow_table = table.get("workflows", None)
     workflow_runtime = True
+    workflow_latest = True
     if workflow_table is False:
         workflows = None
+        workflow_latest = False
     elif isinstance(workflow_table, str):
         workflows = _resolve(root, workflow_table.strip())
     elif isinstance(workflow_table, dict):
         enabled = workflow_table.get("enabled", True) is not False
         workflow_runtime = workflow_table.get("runtime", True) is not False
+        workflow_latest = workflow_table.get("latest", True) is not False
         value = workflow_table.get("path")
         if not enabled:
             workflows = None
@@ -379,6 +383,7 @@ def _from_table(root, table):
         api_warnings=api_warnings,
         workflows=workflows,
         workflow_runtime=workflow_runtime,
+        workflow_latest=workflow_latest,
         workflow_warnings=workflow_warnings,
     )
 

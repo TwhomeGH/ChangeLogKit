@@ -126,8 +126,85 @@ def _runtime(repo, action_path, ref):
     return result
 
 
+def _ref_kind(ref, kind):
+    """判斷 ref 是 major tag、精確版本、SHA 或一般 branch。"""
+    if kind == "local":
+        return "local"
+    if kind == "docker":
+        return "docker"
+    if kind == "workflow":
+        return "workflow"
+    value = str(ref or "").strip()
+    if not value:
+        return "none"
+    if re.fullmatch(r"[0-9a-fA-F]{7,64}", value):
+        return "sha"
+    if re.fullmatch(r"v?\d+", value):
+        return "major"
+    if re.fullmatch(r"v?\d+\.\d+(?:\.\d+)?", value):
+        return "exact"
+    return "branch"
+
+
+def _parse_version(value):
+    """解析 ``v1.2.3``／``1.2``；非數字版本回傳 None。"""
+    match = re.fullmatch(r"v?(\d+)(?:\.(\d+))?(?:\.(\d+))?", str(value or "").strip())
+    if not match:
+        return None
+    parts = [int(part or 0) for part in match.groups()]
+    return tuple(parts)
+
+
+def _compare_release(ref, ref_kind, latest):
+    """比較目前 ref 與最新 release；不確定時回傳 unknown。"""
+    if ref_kind == "sha":
+        return "pinned"
+    if ref_kind not in ("major", "exact") or not latest:
+        return "unknown"
+    current = _parse_version(ref)
+    newest = _parse_version(latest)
+    if current is None or newest is None:
+        return "unknown"
+    if ref_kind == "major":
+        if newest[0] == current[0]:
+            return "current"
+        return "major" if newest[0] > current[0] else "unknown"
+    if newest <= current:
+        return "current" if newest == current else "unknown"
+    return "major" if newest[0] > current[0] else "patch"
+
+
+def _latest_release(repo):
+    """查詢最新 release tag；回傳 ``(tag, reason)``。"""
+    key = ("release", repo)
+    now = time.monotonic()
+    cached = _cache.get(key)
+    if cached and now - cached[0] < CACHE_TTL:
+        return cached[1], cached[2]
+    mode = _auth_mode()
+    if mode == "none":
+        result = ("", "no-auth")
+    else:
+        endpoint = "/repos/%s/releases/latest" % repo
+        token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+        data = None
+        try:
+            data = _http_json(endpoint, token) if token else _gh_json(endpoint)
+        except urllib.error.HTTPError as error:
+            result = ("", "release-http-%d" % error.code)
+        except (OSError, ValueError):
+            result = ("", "release-network")
+        else:
+            if isinstance(data, dict) and data.get("tag_name"):
+                result = (str(data["tag_name"]), "")
+            else:
+                result = ("", "release-missing")
+    _cache[key] = (now, result[0], result[1])
+    return result
+
+
 def clear_cache():
-    """測試或需要重新查詢時清空 runtime cache。"""
+    """測試或需要重新查詢時清空 runtime／latest cache。"""
     _cache.clear()
 
 
@@ -203,6 +280,10 @@ def scan(cfg):
                     "repo": parsed["repo"],
                     "path": parsed["path"],
                     "ref": parsed["ref"],
+                    "ref_kind": _ref_kind(parsed["ref"], parsed["kind"]),
+                    "latest": "",
+                    "latest_status": "unknown",
+                    "latest_reason": "",
                     "runtime": "",
                     "status": classify("", parsed["kind"]),
                     "reason": "",
@@ -218,14 +299,21 @@ def enrich(cfg, data):
             if action["kind"] == "action":
                 action["reason"] = "runtime-disabled"
         data["auth"] = "disabled"
-        return data
     for action in data["actions"]:
-        if action["kind"] != "action":
+        if action["kind"] not in ("action", "workflow"):
             continue
-        runtime, reason = _runtime(action["repo"], action["path"], action["ref"])
-        action["runtime"] = runtime
-        action["status"] = classify(runtime, action["kind"])
-        action["reason"] = reason
+        if action["kind"] == "action" and cfg.workflow_runtime:
+            runtime, reason = _runtime(action["repo"], action["path"], action["ref"])
+            action["runtime"] = runtime
+            action["status"] = classify(runtime, action["kind"])
+            action["reason"] = reason
+        if not cfg.workflow_latest:
+            action["latest_reason"] = "latest-disabled"
+            continue
+        latest, latest_reason = _latest_release(action["repo"])
+        action["latest"] = latest
+        action["latest_reason"] = latest_reason
+        action["latest_status"] = _compare_release(action["ref"], action["ref_kind"], latest)
     return data
 
 
@@ -251,13 +339,29 @@ def _status_text(status):
     return i18n.t(key)
 
 
+def _kind_text(kind):
+    key = "workflows.kind.%s" % kind
+    return i18n.t(key)
+
+
+def _update_text(status):
+    key = "workflows.update.%s" % status
+    return i18n.t(key)
+
+
 def _source_link(action):
     repo = action.get("repo") or ""
     ref = action.get("ref") or ""
     if not repo or not ref:
         return _esc(action.get("uses") or "")
     url = "https://github.com/%s/tree/%s" % (repo, urllib.parse.quote(ref, safe=""))
-    return '<a href="%s" rel="noopener">%s</a>' % (_esc(url), _esc(action.get("uses") or ""))
+    releases = "https://github.com/%s/releases" % repo
+    return '<a href="%s" rel="noopener">%s</a> <a class="wf-releases" href="%s" rel="noopener">%s</a>' % (
+        _esc(url),
+        _esc(action.get("uses") or ""),
+        _esc(releases),
+        _esc(i18n.t("workflows.releases")),
+    )
 
 
 def render(data):
@@ -291,12 +395,13 @@ def render(data):
         return "\n".join(parts)
     parts.append('<div class="workflow-table-wrap"><table class="workflow-table">')
     parts.append(
-        "<thead><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>"
+        "<thead><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>"
         % (
             _esc(i18n.t("workflows.file")),
             _esc(i18n.t("workflows.action")),
             _esc(i18n.t("workflows.ref")),
             _esc(i18n.t("workflows.runtime")),
+            _esc(i18n.t("workflows.latest")),
             _esc(i18n.t("workflows.status")),
         )
     )
@@ -304,12 +409,25 @@ def render(data):
         runtime = action.get("runtime") or "—"
         reason = action.get("reason") or ""
         title = (' title="%s"' % _esc(reason)) if reason else ""
+        latest = action.get("latest") or ""
+        latest_status = action.get("latest_status") or "unknown"
+        latest_reason = action.get("latest_reason") or ""
+        latest_title = (' title="%s"' % _esc(latest_reason)) if latest_reason else ""
+        latest_html = (
+            "<code>%s</code><br>" % _esc(latest) if latest else ""
+        ) + '<span class="wf-badge wf-update-%s"%s>%s</span>' % (
+            _esc(latest_status),
+            latest_title,
+            _esc(_update_text(latest_status)),
+        )
+        ref_kind = action.get("ref_kind") or _ref_kind(action.get("ref"), action.get("kind"))
         parts.append(
             "<tr>"
             "<td><code>%s:%d</code></td>"
             "<td>%s</td>"
+            '<td><code>%s</code><br><span class="wf-kind">%s</span></td>'
             "<td><code>%s</code></td>"
-            "<td><code>%s</code></td>"
+            "<td>%s</td>"
             '<td><span class="wf-badge wf-%s"%s>%s</span></td>'
             "</tr>"
             % (
@@ -317,7 +435,9 @@ def render(data):
                 action.get("line", 0),
                 _source_link(action),
                 _esc(action.get("ref") or "—"),
+                _esc(_kind_text(ref_kind)),
                 _esc(runtime),
+                latest_html,
                 _esc(action.get("status") or "unknown"),
                 title,
                 _esc(_status_text(action.get("status") or "unknown")),
