@@ -25,6 +25,7 @@ API = "https://api.github.com"
 EOL_NODES = {"node12", "node16", "node20"}
 CACHE_TTL = 600
 MAX_REMOTE_LOOKUPS = 100
+MAX_LOCAL_DEPTH = 5
 REPORT_CACHE_MAX = 32
 _cache = {}
 _report_cache = {}
@@ -240,6 +241,17 @@ def digest(cfg):
                         stat.st_mtime_ns,
                     ]
                 )
+    # Local composite actions can change independently of workflow files.
+    actions_root = cfg.root / ".github" / "actions"
+    if actions_root.is_dir():
+        local_paths = sorted(list(actions_root.rglob("action.yml")) + list(actions_root.rglob("action.yaml")))
+        for path in local_paths:
+            try:
+                stat = path.stat()
+            except OSError:
+                continue
+            else:
+                entries.append([path.relative_to(cfg.root).as_posix(), stat.st_size, stat.st_mtime_ns])
     payload = json.dumps(entries, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -267,7 +279,14 @@ def classify(runtime, kind="action"):
 def _parse_uses(uses):
     """拆解 ``owner/repo[/path]@ref``；不支援的值回傳 kind=unknown。"""
     if uses.startswith("./"):
-        return {"kind": "local", "repo": "", "path": uses[2:], "ref": ""}
+        path = uses[2:]
+        # 本地 reusable workflow 是 workflow，不是可遞迴展開的 action。
+        kind = (
+            "workflow"
+            if path.startswith(".github/workflows/") and path.endswith((".yml", ".yaml"))
+            else "local"
+        )
+        return {"kind": kind, "repo": "", "path": path, "ref": ""}
     if uses.startswith("docker://"):
         return {"kind": "docker", "repo": "", "path": uses[len("docker://") :], "ref": ""}
     if "@" not in uses:
@@ -282,13 +301,120 @@ def _parse_uses(uses):
     return {"kind": kind, "repo": repo, "path": action_path, "ref": ref}
 
 
+def _local_action_file(cfg, action_path):
+    """把 ``./foo`` 解析成 repo 內的 action 定義檔；拒絕逃出 repo。"""
+    try:
+        base = (cfg.root / action_path).resolve()
+        base.relative_to(cfg.root.resolve())
+    except (OSError, ValueError):
+        return None, "outside-root"
+    if base.is_file():
+        return base, ""
+    if base.is_dir():
+        for name in ("action.yml", "action.yaml"):
+            candidate = base / name
+            if candidate.is_file():
+                return candidate, ""
+    return None, "missing"
+
+
+def _local_runtime(text):
+    """從本地 action.yml 讀取 ``runs.using``，不猜測。"""
+    match = re.search(r"^\s*using:\s*['\"]?([A-Za-z0-9_-]+)", text, re.MULTILINE)
+    return match.group(1).lower() if match else ""
+
+
+def _action_record(rel, line_no, uses, parsed):
+    """建立單一 action 參照的資料列。"""
+    return {
+        "workflow": rel,
+        "line": line_no,
+        "uses": uses,
+        "kind": parsed["kind"],
+        "repo": parsed["repo"],
+        "path": parsed["path"],
+        "ref": parsed["ref"],
+        "ref_kind": _ref_kind(parsed["ref"], parsed["kind"]),
+        "local_path": "",
+        "local_exists": False,
+        "local_error": "",
+        "latest": "",
+        "latest_status": "unknown",
+        "latest_reason": "",
+        "runtime": "",
+        "status": classify("", parsed["kind"]),
+        "reason": "",
+    }
+
+
+def _scan_uses(cfg, data, rel, lines, depth, expanded, stack):
+    """掃描一份 YAML 的 uses；local action 會遞迴讀取 action.yml。"""
+    for line_no, line in enumerate(lines, 1):
+        if line.lstrip().startswith("#"):
+            continue
+        match = _USES.match(line)
+        if not match:
+            continue
+        uses = match.group(1).strip()
+        if not uses:
+            continue
+        parsed = _parse_uses(uses)
+        action = _action_record(rel, line_no, uses, parsed)
+        data["actions"].append(action)
+        if parsed["kind"] != "local":
+            continue
+        action["local_path"] = parsed["path"]
+        action_file, error = _local_action_file(cfg, parsed["path"])
+        if action_file is None:
+            action["local_error"] = error
+            action["reason"] = "local-" + error
+            data["warnings"].append("本地 action 不存在：%s" % parsed["path"])
+            continue
+        action["local_exists"] = True
+        action["local_path"] = (
+            action_file.relative_to(cfg.root).as_posix()
+            if action_file.is_relative_to(cfg.root)
+            else action_file.as_posix()
+        )
+        try:
+            text = action_file.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            action["local_error"] = "unreadable"
+            action["reason"] = "local-unreadable"
+            continue
+        runtime = _local_runtime(text)
+        action["runtime"] = runtime
+        action["reason"] = "" if runtime else "using-missing"
+        key = str(action_file)
+        if key in stack:
+            data["warnings"].append("本地 action 循環參照：%s" % action["local_path"])
+            continue
+        if depth >= MAX_LOCAL_DEPTH:
+            data["warnings"].append("本地 action 巢狀過深：%s" % action["local_path"])
+            continue
+        if key in expanded:
+            continue
+        expanded.add(key)
+        stack.add(key)
+        action_rel = (
+            action_file.relative_to(cfg.root).as_posix()
+            if action_file.is_relative_to(cfg.root)
+            else action_file.as_posix()
+        )
+        if action_rel not in data["files"]:
+            data["files"].append(action_rel)
+        _scan_uses(cfg, data, action_rel, text.splitlines(), depth + 1, expanded, stack)
+        stack.discard(key)
+
+
 def scan(cfg):
-    """掃描 workflow 檔案；只做本地解析，不呼叫網路。"""
+    """掃描 workflow 檔案；只做本地解析與 local action 展開，不呼叫網路。"""
     root = cfg.workflows
     data = {"files": [], "actions": [], "auth": _auth_mode(), "warnings": list(cfg.workflow_warnings)}
     if not root:
         return data
     paths = sorted(list(root.glob("*.yml")) + list(root.glob("*.yaml")))
+    expanded = set()
     for path in paths:
         try:
             lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -297,34 +423,7 @@ def scan(cfg):
             continue
         rel = path.relative_to(cfg.root).as_posix() if path.is_relative_to(cfg.root) else path.as_posix()
         data["files"].append(rel)
-        for line_no, line in enumerate(lines, 1):
-            if line.lstrip().startswith("#"):
-                continue
-            match = _USES.match(line)
-            if not match:
-                continue
-            uses = match.group(1).strip()
-            if not uses:
-                continue
-            parsed = _parse_uses(uses)
-            data["actions"].append(
-                {
-                    "workflow": rel,
-                    "line": line_no,
-                    "uses": uses,
-                    "kind": parsed["kind"],
-                    "repo": parsed["repo"],
-                    "path": parsed["path"],
-                    "ref": parsed["ref"],
-                    "ref_kind": _ref_kind(parsed["ref"], parsed["kind"]),
-                    "latest": "",
-                    "latest_status": "unknown",
-                    "latest_reason": "",
-                    "runtime": "",
-                    "status": classify("", parsed["kind"]),
-                    "reason": "",
-                }
-            )
+        _scan_uses(cfg, data, rel, lines, 0, expanded, set())
     return data
 
 
@@ -338,6 +437,9 @@ def enrich(cfg, data):
     lookups = 0
     for action in data["actions"]:
         if action["kind"] not in ("action", "workflow"):
+            continue
+        if not action["repo"]:
+            # 本地 reusable workflow 沒有 GitHub repo 可查。
             continue
         if action["kind"] == "action" and cfg.workflow_runtime:
             if lookups >= MAX_REMOTE_LOOKUPS:
@@ -442,6 +544,8 @@ def render(data):
             '<p class="muted" data-i18n="workflows.runtime_disabled">%s</p>'
             % _esc(i18n.t("workflows.runtime_disabled"))
         )
+    for warning in data.get("warnings") or []:
+        parts.append('<p class="docwarn">%s</p>' % _esc(warning))
     parts.append("</section>")
     if not actions:
         parts.append('<p class="empty" data-i18n="workflows.empty">%s</p>' % _esc(i18n.t("workflows.empty")))

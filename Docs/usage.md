@@ -223,7 +223,9 @@ latest = true           # 設 false 不查最新 release；releases 連結仍保
 - Ref 類型：`主要標籤`（如 `v6`）、`精確版本`（`v6.0.2`）、`固定 SHA`、`分支／未知`。
 - Latest release 與更新狀態：`目前版本`、`有修補版`、`有主要版本`、`已固定`、`未知`。
 - 每個 action 旁有 `releases` 連結，沒有 GitHub 認證時仍可自行查看可用版本。
-- 動態 `/workflows` 右上角有 `↻`；頁面每 5 秒比對本地 workflow 檔的 digest，檔案變更後自動重新載入。靜態 `development/workflows.html` 仍是匯出當下的快照。
+- 本地 action（`uses: ./.github/actions/...`）會讀取該目錄的 `action.yml`／`action.yaml`，顯示 `composite`／`docker`／Node runtime，並遞迴展開其中的 `uses`（最多 5 層）。目錄缺失或循環參照會顯示警告。
+- 本地 reusable workflow（`uses: ./.github/workflows/...`）只列為可重用 workflow，不會被當成 action 重複展開。
+- 動態 `/workflows` 右上角有 `↻`；頁面每 5 秒比對本地 workflow 檔與 `.github/actions/**/action.yml` 的 digest，檔案變更後自動重新載入。靜態 `development/workflows.html` 仍是匯出當下的快照。
 
 CLI 可用 `changelogkit workflows --check` 在 EOL runtime 時回傳 1。
 

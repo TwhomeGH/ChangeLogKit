@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026.12.11 06:55 changelogkit 0.18.0 發佈
+
+**類型**: 功能 · **檔案**: `workflows.py`
+
+### 問題 - `uses: ./.github/actions/...` 只顯示本地參照，沒有展開 action.yml 內的 action
+
+### 修改 - 本地 action 展開
+
+- 讀取本地 action 的 `action.yml`／`action.yaml`，顯示 `composite`／`docker`／Node runtime。
+- 遞迴展開本地 action 內的 `uses`，最多 5 層，含循環與缺失警告。
+- 本地 reusable workflow 不再被誤當 action 重複展開。
+- workflow digest 納入 `.github/actions/**/action.yml`，本地 action 變更也會觸發頁面更新。
+- 測試涵蓋巢狀 local action、缺失 action 與本地 reusable workflow；共 111 個測試通過。
+
+---
+
 ## 2026.12.07 05:50 changelogkit 0.17.0 發佈
 
 **類型**: 功能 · **檔案**: `workflows.py`、`server.py`、`index.py`、`assets/workflows.html`

@@ -143,6 +143,14 @@ FEATURES = [
         "config": ["workflows"],
         "commands": ["workflows"],
     },
+    {
+        "id": "workflows.local_actions",
+        "since": "0.18.0",
+        "summary": "Expand local composite actions, read their runtime and nested uses.",
+        "surfaces": ["cli", "web", "static"],
+        "config": ["workflows"],
+        "commands": ["workflows"],
+    },
 ]
 
 COMMANDS = [

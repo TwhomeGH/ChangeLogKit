@@ -477,6 +477,64 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(workflows._compare_release("v6.0.2", "exact", "v6.0.2"), "current")
         self.assertEqual(workflows._compare_release("0f8a1b3", "sha", "v7.0.0"), "pinned")
 
+    def test_local_action_expands_nested_uses(self):
+        with TempRepo() as repo:
+            workflow = repo.root / ".github" / "workflows" / "ci.yml"
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text(
+                "jobs:\n  build:\n    steps:\n      - uses: ./.github/actions/setup\n",
+                encoding="utf-8",
+            )
+            action = repo.root / ".github" / "actions" / "setup" / "action.yml"
+            action.parent.mkdir(parents=True)
+            action.write_text(
+                "runs:\n  using: composite\n  steps:\n    - uses: actions/cache@v4\n",
+                encoding="utf-8",
+            )
+            config.reset()
+            cfg = config.load(repo.root)
+            data = workflows.scan(cfg)
+            self.assertEqual(len(data["actions"]), 2)
+            self.assertEqual(data["actions"][0]["kind"], "local")
+            self.assertTrue(data["actions"][0]["local_exists"])
+            self.assertEqual(data["actions"][0]["runtime"], "composite")
+            self.assertEqual(data["actions"][1]["workflow"], ".github/actions/setup/action.yml")
+            self.assertEqual(data["actions"][1]["uses"], "actions/cache@v4")
+            self.assertEqual(data["actions"][1]["kind"], "action")
+
+    def test_local_reusable_workflow_is_not_expanded_as_action(self):
+        with TempRepo() as repo:
+            workflow = repo.root / ".github" / "workflows" / "main.yml"
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text(
+                "jobs:\n  build:\n    uses: ./.github/workflows/unit-tests.yml\n",
+                encoding="utf-8",
+            )
+            (repo.root / ".github" / "workflows" / "unit-tests.yml").write_text(
+                "jobs:\n  test:\n    steps:\n      - uses: actions/checkout@v5\n",
+                encoding="utf-8",
+            )
+            config.reset()
+            cfg = config.load(repo.root)
+            data = workflows.scan(cfg)
+            self.assertEqual(len(data["actions"]), 2)
+            self.assertEqual(data["actions"][0]["kind"], "workflow")
+            self.assertEqual(data["actions"][0]["uses"], "./.github/workflows/unit-tests.yml")
+
+    def test_missing_local_action_is_reported(self):
+        with TempRepo() as repo:
+            workflow = repo.root / ".github" / "workflows" / "ci.yml"
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text(
+                "jobs:\n  build:\n    steps:\n      - uses: ./.github/actions/missing\n",
+                encoding="utf-8",
+            )
+            config.reset()
+            cfg = config.load(repo.root)
+            data = workflows.scan(cfg)
+            self.assertEqual(data["actions"][0]["local_error"], "missing")
+            self.assertTrue(any("本地 action 不存在" in warning for warning in data["warnings"]))
+
     def test_workflow_digest_tracks_local_files(self):
         with TempRepo() as repo:
             workflow = repo.root / ".github" / "workflows" / "ci.yml"
