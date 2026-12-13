@@ -151,6 +151,14 @@ FEATURES = [
         "config": ["workflows"],
         "commands": ["workflows"],
     },
+    {
+        "id": "serve.port-conflict",
+        "since": "0.18.1",
+        "summary": "Detect occupied ports across interfaces and fall back to an OS-assigned port.",
+        "surfaces": ["cli"],
+        "config": [],
+        "commands": ["serve"],
+    },
 ]
 
 COMMANDS = [

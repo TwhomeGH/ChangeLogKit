@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026.12.13 19:20 changelogkit 0.18.1 發佈
+
+**類型**: 修復 · **檔案**: `server.py`
+
+### 問題 - 舊 server 仍占用的 8710 沒有被偵測，新 server 看起來仍啟動在 8710
+
+### 根因 - 只依 bind 結果判斷，Windows 可能允許 `0.0.0.0` 與 `127.0.0.1` 同時綁同一埠
+
+### 修改 - 啟動前檢查整個連接埠
+
+- `serve` 啟動前以獨占 socket 探測 `0.0.0.0:<port>`；已被任何介面占用就改用系統自動配置。
+- Windows 的 server socket 設 `SO_EXCLUSIVEADDRUSE`，避免與舊 process 共存。
+- 新增連接埠占用測試；共 112 個測試通過。
+
+---
+
 ## 2026.12.11 06:55 changelogkit 0.18.0 發佈
 
 **類型**: 功能 · **檔案**: `workflows.py`

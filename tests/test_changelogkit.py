@@ -182,6 +182,19 @@ class ServerTests(unittest.TestCase):
         self.assertFalse(server.writable_for("0.0.0.0"))
         self.assertFalse(server.writable_for("192.168.1.10"))
 
+    def test_port_in_use_probe(self):
+        import socket
+
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            sock.bind(("127.0.0.1", 0))
+            sock.listen(1)
+            port = sock.getsockname()[1]
+            self.assertTrue(server._port_in_use(port))
+        finally:
+            sock.close()
+        self.assertFalse(server._port_in_use(0))
+
     def test_writable_can_be_enabled_for_lan(self):
         self.assertTrue(server.writable_for("0.0.0.0", True))
         self.assertFalse(server.writable_for("127.0.0.1", False))

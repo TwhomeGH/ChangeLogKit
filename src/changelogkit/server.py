@@ -11,6 +11,7 @@
 import html
 import json
 import mimetypes
+import os
 import socket
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -276,10 +277,35 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(404, "{}")
 
 
+def _exclusive(sock):
+    """Windows 上要求獨占位址，避免舊 process 以 SO_REUSEADDR 共存。"""
+    if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+
+
+def _port_in_use(port):
+    """檢查 0.0.0.0:<port> 是否已被任何介面占用；port=0 視為可用。"""
+    if not port:
+        return False
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        _exclusive(probe)
+        probe.bind(("0.0.0.0", port))
+        return False
+    except OSError:
+        return True
+    finally:
+        probe.close()
+
+
 class _Server(ThreadingHTTPServer):
     # Windows 上 allow_reuse_address=1 會讓第二個實例「搶綁」同一埠，
     # 造成兩個 server 同時 LISTEN、瀏覽器連到舊的。關掉它，綁不到就換埠。
     allow_reuse_address = False
+
+    def server_bind(self):
+        _exclusive(self.socket)
+        super().server_bind()
 
 
 def writable_for(host, allow_write=None):
@@ -325,13 +351,29 @@ def serve(port=8710, open_browser=True, host="127.0.0.1", allow_write=None):
     loopback = bind in ("127.0.0.1", "localhost", "::1")
     writable = writable_for(bind, allow_write)
     Handler.allow_write = writable
+    requested = port
+    if _port_in_use(port):
+        # Windows 允許 0.0.0.0 與 127.0.0.1 同時綁同一埠；只看 bind 是否成功
+        # 會讓新 server 看起來在 8710，實際上瀏覽器連到舊 process。
+        print(
+            "連接埠 %d 已被占用，改用系統自動配置的連接埠。" % port,
+            file=sys.stderr,
+            flush=True,
+        )
+        port = 0
     try:
         httpd = _Server((bind, port), Handler)
     except OSError:
         try:
             httpd = _Server((bind, 0), Handler)
+            if port:
+                print(
+                    "連接埠 %d 已被占用，改用系統自動配置的連接埠。" % requested,
+                    file=sys.stderr,
+                    flush=True,
+                )
         except OSError as error:
-            print("無法啟動伺服器（%s:%s）：%s" % (bind, port, error), file=sys.stderr)
+            print("無法啟動伺服器（%s:%s）：%s" % (bind, requested, error), file=sys.stderr)
             raise SystemExit(1) from error
     actual = httpd.server_address[1]
     local_host = bind if not loopback else "127.0.0.1"
