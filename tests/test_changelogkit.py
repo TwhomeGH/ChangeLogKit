@@ -182,6 +182,13 @@ class ServerTests(unittest.TestCase):
         self.assertFalse(server.writable_for("0.0.0.0"))
         self.assertFalse(server.writable_for("192.168.1.10"))
 
+    def test_runtime_banner_includes_tool_and_python_versions(self):
+        banner = server.runtime_banner()
+        self.assertIn("changelogkit", banner)
+        self.assertIn("Python", banner)
+        self.assertIn("%d.%d.%d" % sys.version_info[:3], banner)
+        self.assertIn(sys.executable, banner)
+
     def test_port_in_use_probe(self):
         import socket
 

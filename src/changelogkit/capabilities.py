@@ -159,6 +159,14 @@ FEATURES = [
         "config": [],
         "commands": ["serve"],
     },
+    {
+        "id": "serve.runtime-banner",
+        "since": "0.18.4",
+        "summary": "Print changelogkit version, commit, and Python interpreter at server startup.",
+        "surfaces": ["cli"],
+        "config": [],
+        "commands": ["serve"],
+    },
 ]
 
 COMMANDS = [

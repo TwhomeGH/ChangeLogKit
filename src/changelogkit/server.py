@@ -308,6 +308,13 @@ class _Server(ThreadingHTTPServer):
         super().server_bind()
 
 
+def runtime_banner():
+    """啟動日誌用的執行環境摘要：工具版本、Python 版本與直譯器路徑。"""
+    python = "%d.%d.%d" % sys.version_info[:3]
+    executable = sys.executable or "unknown"
+    return "%s · Python %s (%s)" % (buildinfo.version_string(), python, executable)
+
+
 def writable_for(host, allow_write=None):
     """是否允許寫入：loopback 預設可寫，其他介面預設唯讀。"""
     loopback = (host or "127.0.0.1").strip() in ("127.0.0.1", "localhost", "::1")
@@ -380,6 +387,7 @@ def serve(port=8710, open_browser=True, host="127.0.0.1", allow_write=None):
     if bind in ("0.0.0.0", "::"):
         local_host = "127.0.0.1"
     url = "http://%s:%d/" % (local_host, actual)
+    print(runtime_banner(), flush=True)
     print("變更歷史 GUI: %s" % url, flush=True)
     if not loopback:
         for ip in _lan_addresses():

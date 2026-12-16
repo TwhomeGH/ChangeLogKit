@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.12.16 14:55 changelogkit 0.18.4 發佈
+
+**類型**: 功能 · **檔案**: `server.py`
+
+### 問題 - `serve` 啟動日誌無法直接看出實際執行的 changelogkit 版本與 Python 環境
+
+### 修改 - 啟動時檢查執行環境
+
+- 啟動第一行印出 `changelogkit <版本> (<commit>) · Python <版本> (<直譯器路徑>)`。
+- 可從同一個終端確認實際載入的是哪個安裝與哪個 Python。
+- 補啟動資訊測試；共 115 個測試通過。
+
+---
+
 ## 2026.12.16 14:42 changelogkit 0.18.3 發佈
 
 **類型**: 修復 · **檔案**: `config.py`、`__init__.py`
