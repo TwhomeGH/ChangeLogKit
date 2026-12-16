@@ -490,6 +490,35 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(workflows._compare_release("v6.0.2", "exact", "v6.0.2"), "current")
         self.assertEqual(workflows._compare_release("0f8a1b3", "sha", "v7.0.0"), "pinned")
 
+    def test_gh_json_decodes_utf8_output(self):
+        original = workflows.subprocess.run
+        captured = {}
+
+        def fake_run(cmd, **kwargs):
+            captured.update(kwargs)
+            return types.SimpleNamespace(returncode=0, stdout='{"tag_name": "v1.0.0-測試"}')
+
+        workflows.subprocess.run = fake_run
+        try:
+            data = workflows._gh_json("/repos/example/action/releases/latest")
+        finally:
+            workflows.subprocess.run = original
+        self.assertEqual(data, {"tag_name": "v1.0.0-測試"})
+        self.assertEqual(captured["encoding"], "utf-8")
+        self.assertEqual(captured["errors"], "replace")
+
+    def test_gh_json_handles_missing_stdout(self):
+        original = workflows.subprocess.run
+
+        def fake_run(cmd, **kwargs):
+            return types.SimpleNamespace(returncode=0, stdout=None)
+
+        workflows.subprocess.run = fake_run
+        try:
+            self.assertIsNone(workflows._gh_json("/repos/example/action/releases/latest"))
+        finally:
+            workflows.subprocess.run = original
+
     def test_local_action_expands_nested_uses(self):
         with TempRepo() as repo:
             workflow = repo.root / ".github" / "workflows" / "ci.yml"

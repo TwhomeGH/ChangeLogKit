@@ -33,7 +33,8 @@ def _first_add(root, relpath, needle):
     r = subprocess.run(
         ["git", "-C", str(root), "log", "--reverse", "--format=%at", "-S", needle, "--", relpath],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     vals = [line.strip() for line in r.stdout.splitlines() if line.strip().isdigit()]
     return int(vals[0]) if vals else None

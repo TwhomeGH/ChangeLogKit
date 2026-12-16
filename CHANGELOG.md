@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026.12.16 14:34 changelogkit 0.18.2 發佈
+
+**類型**: 修復 · **檔案**: `workflows.py`、`backfill.py`、`buildinfo.py`、`history.py`
+
+### 問題 - 在 Windows cp950 環境開啟 workflow 健康檢查時出現 UnicodeDecodeError，隨後變成 json.loads(None) 的 TypeError
+
+### 根因 - `gh api` 的 UTF-8 輸出被 subprocess 以系統預設 cp950 解碼，reader thread 拋出 UnicodeDecodeError，`stdout` 變成 None
+
+### 修改 - 子流程輸出統一以 UTF-8 解碼並容錯
+
+- `gh` 與 `git` 子流程改用 `encoding="utf-8", errors="replace"`，不再依賴系統 locale。
+- `_gh_json` 對 None／非 JSON 輸出回傳 None；`_latest_release` 將例外降級為 `release-network`，不讓單一查詢讓整個頁面失敗。
+- 修正 `buildinfo._from_direct_url` 的 `raw` 可能為 None 的型別問題。
+- 以 Oryx 實測 `workflows` 可完整輸出；共 114 個測試通過。
+
+---
+
 ## 2026.12.13 19:20 changelogkit 0.18.1 發佈
 
 **類型**: 修復 · **檔案**: `server.py`

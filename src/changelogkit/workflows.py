@@ -64,16 +64,17 @@ def _gh_json(endpoint):
         result = subprocess.run(
             ["gh", "api", endpoint],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=20,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, UnicodeError):
         return None
     if result.returncode:
         return None
     try:
-        return json.loads(result.stdout)
-    except json.JSONDecodeError:
+        return json.loads(result.stdout or "")
+    except (json.JSONDecodeError, TypeError):
         return None
 
 
@@ -197,7 +198,7 @@ def _latest_release(repo):
             data = _http_json(endpoint, token) if token else _gh_json(endpoint)
         except urllib.error.HTTPError as error:
             result = ("", "release-http-%d" % error.code)
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError):
             result = ("", "release-network")
         else:
             if isinstance(data, dict) and data.get("tag_name"):

@@ -25,14 +25,19 @@ def _git_head(path):
         out = subprocess.run(
             ["git", "-C", str(path), "rev-parse", "--short", "HEAD"],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=5,
         )
         if out.returncode:
             return ""
         head = out.stdout.strip()
         dirty = subprocess.run(
-            ["git", "-C", str(path), "status", "--porcelain"], capture_output=True, text=True, timeout=5
+            ["git", "-C", str(path), "status", "--porcelain"],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=5,
         ).stdout.strip()
         return head + ("+dirty" if dirty else "")
     except Exception:
@@ -43,6 +48,8 @@ def _from_direct_url():
     """讀 pip ``direct_url.json`` 的來源目錄，嘗試取 commit。"""
     try:
         raw = metadata.distribution("changelogkit").read_text("direct_url.json")
+        if not raw:
+            return ""
         url = (json.loads(raw) or {}).get("url", "")
         if not url.startswith("file:"):
             return ""
@@ -87,7 +94,8 @@ def origin_slug():
         url = subprocess.run(
             ["git", "-C", str(config.load().root), "remote", "get-url", "origin"],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=5,
         ).stdout.strip()
     except Exception:

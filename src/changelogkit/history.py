@@ -334,13 +334,15 @@ def git_changed_files():
         r1 = subprocess.run(
             ["git", "-C", str(config.load().root), "diff", "--name-only"],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=5,
         ).stdout
         r2 = subprocess.run(
             ["git", "-C", str(config.load().root), "ls-files", "--others", "--exclude-standard"],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=5,
         ).stdout
         files = [f.strip() for f in (r1 + "\n" + r2).splitlines() if f.strip()]
