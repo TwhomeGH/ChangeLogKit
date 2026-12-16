@@ -16,8 +16,11 @@ from pathlib import Path
 try:  # Python 3.11+
     import tomllib as _toml
 except ModuleNotFoundError:  # 3.10：需 tomli
+    import importlib
+
     try:
-        import tomli as _toml
+        # 以 importlib 載入條件式相依，避免 LSP 在 3.11+ 對未安裝的 tomli 誤報。
+        _toml = importlib.import_module("tomli")
     except ModuleNotFoundError:  # pragma: no cover - 環境未安裝 tomli
         _toml = None
 

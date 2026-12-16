@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026.12.16 14:42 changelogkit 0.18.3 發佈
+
+**類型**: 修復 · **檔案**: `config.py`、`__init__.py`
+
+### 問題 - LSP 在 Python 3.11+ 對條件式相依 `tomli` 顯示無法解析匯入
+
+### 根因 - 原始碼的 `except ModuleNotFoundError` fallback 仍以靜態 import 表示，LSP 不知道 `tomli` 只在 Python 3.10 安裝
+
+### 修改 - 以 importlib 載入 3.10 fallback
+
+- `tomllib`（3.11+）維持標準庫直接 import；`tomli` 改用 `importlib.import_module("tomli")`。
+- `pyproject.toml` 保留 `tomli>=2; python_version < '3.11'` 條件式相依，功能與 3.10/3.13 相容性不變。
+- 實測 Python 3.10 載入 `tomli`、Python 3.13 載入 `tomllib`；共 114 個測試通過。
+
+---
+
 ## 2026.12.16 14:34 changelogkit 0.18.2 發佈
 
 **類型**: 修復 · **檔案**: `workflows.py`、`backfill.py`、`buildinfo.py`、`history.py`
