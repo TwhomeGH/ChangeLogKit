@@ -311,11 +311,15 @@ url = "https://two.example/"
             nav = apidocs.nav_html([doc], "/")
             self.assertIn("/api-docs/cpp/", nav)
             self.assertIn("C++ API", nav)
+            self.assertIn('target="_blank"', nav)
+            self.assertIn('rel="noopener"', nav)
             self.assertIsNotNone(apidocs.resolve_asset(doc, "index.html"))
             self.assertIsNone(apidocs.resolve_asset(doc, "../secret.txt"))
 
             external = config.ApiDoc(id="swift", title="Swift API", url="https://swift.example/")
-            self.assertIn("https://swift.example/", apidocs.nav_html([external]))
+            external_nav = apidocs.nav_html([external])
+            self.assertIn("https://swift.example/", external_nav)
+            self.assertIn('target="_blank"', external_nav)
 
     def test_static_export_api_mount_and_external_link(self):
         with TempRepo() as repo:

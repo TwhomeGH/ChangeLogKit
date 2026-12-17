@@ -43,8 +43,8 @@ def nav_html(docs, base=""):
         return ""
     links = []
     for doc in docs:
-        external = doc.url.startswith(("http://", "https://", "//"))
-        attrs = ' target="_blank" rel="noopener"' if external else ""
+        # API 文件是另一個站，開新分頁保留 changelogkit 目前頁面與篩選狀態。
+        attrs = ' target="_blank" rel="noopener"'
         links.append('<a href="%s"%s>%s</a>' % (_esc(href(doc, base)), attrs, _esc(title(doc))))
     if len(links) == 1:
         return links[0]

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.12.17 21:49 changelogkit 0.18.5 發佈
+
+**類型**: 改善 · **檔案**: `apidocs.py`
+
+### 問題 - 點 API 文件入口（例如 `/api-docs/pydoc/`）會覆蓋目前的 changelogkit 頁面，需手動返回
+
+### 修改 - API 文件連結改開新分頁
+
+- 本機掛載與外部 `url` 的 API 文件入口都加上 `target="_blank" rel="noopener"`。
+- 靜態站的 API 文件導覽同步套用。
+- 補導覽連結測試；共 115 個測試通過。
+
+---
+
 ## 2026.12.16 14:55 changelogkit 0.18.4 發佈
 
 **類型**: 功能 · **檔案**: `server.py`

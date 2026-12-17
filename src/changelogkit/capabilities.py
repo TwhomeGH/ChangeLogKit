@@ -167,6 +167,14 @@ FEATURES = [
         "config": [],
         "commands": ["serve"],
     },
+    {
+        "id": "api.docs.new-tab",
+        "since": "0.18.5",
+        "summary": "Open API reference links in a new tab so the changelogkit page is preserved.",
+        "surfaces": ["web", "static"],
+        "config": ["api"],
+        "commands": ["serve", "export"],
+    },
 ]
 
 COMMANDS = [
